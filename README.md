@@ -53,6 +53,12 @@ The comment body is built by `scripts/build_comment.py` (standard library only),
 markdown to stdout from the environment alone. `action.yml` only wires the inputs to it and posts
 the result. `tests/run.sh` checks the output against the expected markdown in `tests/fixtures/`.
 
+GitHub rejects comments longer than 65,536 characters. When the plan text would push the comment
+past that, the `Plan details` block is cut at a line boundary (the comment is kept to about
+65,000 characters, counted in UTF-16 code units) and a note linking to the workflow run is added
+after it. The summary table and the list of changed resources are never cut. If even the summary
+leaves no room, the details block is replaced by the note alone.
+
 ## Usage
 
 ```yaml

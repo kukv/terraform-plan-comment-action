@@ -23,6 +23,12 @@ import os
 import re
 import sys
 
+# GitHub rejects comment bodies longer than 65,536 characters. Stay well under it:
+# the limit is counted in a unit we cannot see (UTF-16 code units are the strictest
+# plausible reading, so that is what is measured here) and the footer follows the plan.
+GITHUB_COMMENT_LIMIT = 65536
+COMMENT_BUDGET = GITHUB_COMMENT_LIMIT - 536
+
 # Terraform indents the action marker; move it to the start of the line so the
 # diff block colours the change.
 DIFF_MARKER = re.compile(r"^([ \t]*)([-+~])")
@@ -144,7 +150,32 @@ def no_changes(heading):
     return [heading, "", "No infrastructure changes."]
 
 
-def changes(plan, plan_text, heading):
+def text_length(text):
+    """Length in UTF-16 code units, which is never smaller than the character count."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def truncate(text, budget):
+    """Keep whole leading lines of text that fit in budget; None if not even one does."""
+    kept = []
+    used = 0
+    for line in text.split("\n"):
+        used += text_length(line) + 1
+        if used > budget:
+            break
+        kept.append(line)
+    return "\n".join(kept) if kept else None
+
+
+def truncation_note(run_url):
+    return (
+        "> ⚠️ Plan details were truncated to fit GitHub's comment size limit "
+        "(65,536 characters). See the [workflow run]({}) for the full plan.".format(run_url)
+    )
+
+
+def changes(plan, plan_text, heading, run_url, footer):
+    """Build the comment lines; plan_text is cut so the whole comment fits GitHub's limit."""
     counts = summary_counts(plan)
     lines = [
         heading,
@@ -166,10 +197,23 @@ def changes(plan, plan_text, heading):
             body = code_span(change["address"])
         lines.append("- {} {}".format(mark, body))
 
-    lines += ["", "<details>", "<summary>Plan details</summary>", ""]
-    lines += code_block(mark_diff(plan_text.rstrip("\n")), "diff")
-    lines += ["", "</details>"]
-    return lines
+    details = mark_diff(plan_text.rstrip("\n"))
+    head = lines + ["", "<details>", "<summary>Plan details</summary>", ""]
+    tail = ["", "</details>"]
+    full = head + code_block(details, "diff") + tail + footer
+    if text_length("\n".join(full)) <= COMMENT_BUDGET:
+        return full
+
+    # Cutting text never lengthens the longest backtick run, but the fence must be
+    # reserved for the worst case (both fences, at the full text's length).
+    note = ["", truncation_note(run_url)]
+    reserved = text_length(
+        "\n".join(head + code_block("", "diff") + note + tail + footer)
+    ) + 2 * longest_backtick_run(details)
+    kept = truncate(details, COMMENT_BUDGET - reserved)
+    if kept is None:
+        return head + note[1:] + tail + footer
+    return head + code_block(kept, "diff") + note + tail + footer
 
 
 def failed(error_message, heading):
@@ -187,6 +231,11 @@ def main():
     run_url = os.environ.get("RUN_URL", "")
     heading, failed_heading = headings(os.environ.get("TITLE", "").strip())
 
+    footer = [
+        "",
+        "<sub>commit `{}` · [workflow run]({})</sub>".format(commit_sha[:7], run_url),
+    ]
+
     if exitcode == "0":
         lines = no_changes(heading)
     elif exitcode == "2":
@@ -198,14 +247,15 @@ def main():
                 file=sys.stderr,
             )
             return 1
-        lines = changes(json.loads(read(plan_json)), read(plan_text), heading)
+        lines = changes(
+            json.loads(read(plan_json)), read(plan_text), heading, run_url, footer
+        )
+        print("\n".join(lines))
+        return 0
     else:
         lines = failed(os.environ.get("ERROR_MESSAGE", ""), failed_heading)
 
-    lines += [
-        "",
-        "<sub>commit `{}` · [workflow run]({})</sub>".format(commit_sha[:7], run_url),
-    ]
+    lines += footer
     print("\n".join(lines))
     return 0
 
