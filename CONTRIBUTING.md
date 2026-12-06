@@ -107,13 +107,16 @@ accept this handling.
   (`Impact: Breaking`, `Kind: Feature`, `Kind: Enhancement`, `Kind: Bug Fix`,
   `Kind: Dependencies`; `Meta: Release note ignored` to leave one out).
 - To release, push a `vX.Y.Z` tag on `main`; `release.yml` creates the GitHub Release with
-  those notes. `feat:` bumps the minor, `fix:` the patch, and anything labelled
-  `Impact: Breaking` the major. Consumers pin a commit SHA with the tag in a comment
-  (`@<sha> # v1.0.0`), so tags are never moved or reused once pushed.
+  those notes.
 
-```bash
-git tag v1.0.0 && git push origin v1.0.0
-```
+  ```bash
+  git tag v1.0.0 && git push origin v1.0.0
+  ```
+
+  `feat:` bumps the minor, `fix:` the patch, and anything labelled `Impact: Breaking` the
+  major. Consumers pin a commit SHA with the tag in a comment (`@<sha> # v1.0.0`), so tags
+  are never moved or reused once pushed.
 
 By contributing you agree that your contributions are licensed under the
-[MIT License](LICENSE).
+[MIT License](LICENSE). Everyone taking part is expected to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
