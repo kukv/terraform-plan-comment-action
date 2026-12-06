@@ -38,3 +38,11 @@ body:
         The output of the failing step, including the exit code of the plan run, and the
         redacted plan output (`terraform show -json` / `-no-color`) that reproduces it.
       render: shell
+  - type: textarea
+    id: proposed-fix
+    attributes:
+      label: Proposed fix
+      description: |
+        Optional. Pull requests are not accepted, so describe a fix here or link a commit or
+        branch in your fork. It is read as a reference, not merged; if it goes in, you are
+        credited as a co-author. See [CONTRIBUTING.md](https://github.com/kukv/terraform-plan-comment-action/blob/main/CONTRIBUTING.md#how-contributions-work).

@@ -19,3 +19,11 @@ body:
     attributes:
       label: What you have in mind
       description: If it changes the comment, sketch the markdown you would expect.
+  - type: textarea
+    id: proposed-fix
+    attributes:
+      label: Proposed fix
+      description: |
+        Optional. Pull requests are not accepted, so describe a fix here or link a commit or
+        branch in your fork. It is read as a reference, not merged; if it goes in, you are
+        credited as a co-author. See [CONTRIBUTING.md](https://github.com/kukv/terraform-plan-comment-action/blob/main/CONTRIBUTING.md#how-contributions-work).
